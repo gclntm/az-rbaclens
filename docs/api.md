@@ -133,7 +133,7 @@ category)[:40]`: stable across checks, so a decision carries over.
 
 | Call | What it does |
 |---|---|
-| `GET /findings?status=&severity=&category=&q=&limit=100&offset=0&per=finding` | Every finding on the current grants, worst first; a grant seen by several checks appears once. `status` is the effective one, or `decided`. `per=grant` pages by grant. `summary` always covers everything. |
+| `GET /findings?status=&severity=&category=&q=&limit=100&offset=0&per=finding` | Every finding on the current grants, worst first; a grant seen by several checks appears once. `status` is the effective one, or `decided`. `per=grant` pages by grant, `per=identity` by person or app. Each finding carries its `grant_id`, and `review` (`round_id`, `item_id`, `period`) when this month's review still to decide by the caller covers its grant. `summary` always covers everything. |
 | `GET /iam-access/scans/{id}/findings?severity=&category=&status=` | One check's findings with `summary`. |
 | `POST /iam-access/scans/{id}/findings/recompute?window_days=` | Rebuild coverage and findings now (`window_days` 1–365; default the idle threshold, capped at the Activity Log's retention). 400 unless the check is `done`. |
 | `PUT /iam-access/findings/{fingerprint}/decision` | `{decision: reviewed\|accepted_risk\|snoozed\|resolved, note, snoozed_until}`; `snoozed` needs a date. Upsert; the actor comes from the token. |
@@ -209,7 +209,10 @@ data actions; else null.
 
 ## Changes
 
-### `GET /changes?scope=&principal=&days=30&direction=all|given|removed&powerful_only=false&limit=100&offset=0`
+### `GET /changes?scope=&principal=&days=30&after=&direction=all|given|removed&powerful_only=false&limit=100&offset=0`
+
+`after` (ISO date and time) keeps only the changes after that moment, within
+`days` ("since your last visit" on Home and in the side menu).
 
 Who got or lost access, when, and who did it (`app/core/changes.py`),
 newest first. `given` covers `granted`, `eligible_added`, `member_added`,
@@ -279,7 +282,7 @@ finishes.
 | `GET /reviews?mine=&period=YYYY-MM` | Rounds, newest month first, with `progress`, `blocking`, `can_decide`. |
 | `GET /reviews/{id}` | The round and its items, with the advice's `suggested` decision, `moved_from_scope`, `carried`, `gone_at`, `remove_command`. `kind`: `grant`, `owner` (one owner of an app or group an owner finding lists; `principal_*` is the owner, `detail` the app or group and the ways it is owned) or `secret` (a secret or certificate a secret finding lists; `detail` its kind, where and dates); `grant_id` is then the strongest grant it reaches. |
 | `PUT /reviews/{id}/items/{item_id}` `{"decision": "keep"\|"remove"\|"change"\|"ask"\|null, "note": …}` | Decide or clear. `ask` sets a reminder 7 days on (an owner is asked directly); `keep` marks the grant's open findings reviewed (for an owner or secret: the findings whose listed owners or secrets are all kept), and undoing or changing that `keep` reopens them, unless someone decided on the finding by hand since. An owner can't take `change` (400). 403 for someone else's round, 409 once finished. |
-| `POST /reviews/{id}/accept-advice` | Confirm the suggested decision on every item still to decide; counts per decision. |
+| `POST /reviews/{id}/accept-advice?only=keep` | Confirm the suggested decision on every item still to decide (`only=keep`: those the advice says to keep, as the review page does); counts per decision. |
 | `POST /reviews/{id}/finish` | 409 while an item whose grant still exists is undecided or asked. `remove` and `change` items become to-dos. |
 | `GET /reviews/{id}/export` | CSV of the decisions, with the Azure CLI command for `remove` (RBAC Lens never runs it), and `item` / `about` for owners and secrets. |
 | `POST /reviews/open` (admin) | Open this month's rounds and update their items now (also runs after every check). |

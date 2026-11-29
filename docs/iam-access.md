@@ -255,7 +255,15 @@ redirect):
 
 `/grants/<id>` is one grant in plain words: who, which role, what it
 allows, where, since when and from whom, its findings, the advice, this
-month's review decision and, for an app's or a group's grant, its owners. With AI wording on, grant and identity pages offer
+month's review decision and, for an app's or a group's grant, its owners.
+A grant link in a list (the map and list of an identity's access, Who can
+do what, a place's access, Changes, Needs a look, To do) opens it in a
+**side panel** over the right edge first, without leaving the page: what
+it allows, who gave it and when, how it is used, why it is flagged, the
+advice, its review (with the decisions, when it is yours to decide), owners
+and secrets. Another grant link switches the panel; Escape closes it; "Full
+grant page ↗", or a Ctrl / Cmd click on the link, opens the page in a new
+tab. With AI wording on, grant and identity pages offer
 **Explain in plain words** ([deployment.md](deployment.md#ai-wording-optional)).
 
 ## Needs a look
@@ -268,8 +276,11 @@ against what its role allows. For a group, its members' activity counts. Categor
 are in [api.md](api.md#findings).
 
 `/findings` is the tenant-wide list over the current grants, worst first,
-with search and filters in the URL (`/findings?category=unused`). The same
-cards appear on a place's and an identity's **Needs a look** tab. Each card
+with search and filters in the URL (`/findings?category=unused`): one block
+per person or app, with each of its grants and all their reasons. The same
+cards appear on a place's and an identity's **Needs a look** tab. A grant
+in this month's review that you decide shows **Decide in your November
+review** instead of the buttons below: one place to decide. Each card
 says what to do, with **Mark reviewed**, **Accept risk**, **Snooze** and
 reopen; its **Evidence** shows used versus granted permissions, what was
 never used, the top operations and narrower built-in roles. Decisions are
@@ -304,14 +315,25 @@ identity federation).
 
 ## Reviews, To do, Changes and Report
 
+**Home** starts with **Your work**: items to decide in your reviews, your
+to-dos (and how many are overdue), grants with an open high-priority reason,
+and changes since you last opened the Changes page (remembered in this
+browser). The side menu shows the same counts.
+
 In the app, **How it works** (`/help`) walks a newcomer through this
 workflow in five minutes.
 
 - **Reviews** (`/reviews`): every month, each responsible person (Settings ›
   Who is responsible) reviews the grants given on their places: keep,
   remove, change, or ask the person. The playbook suggests a decision on each
-  grant; the rest can be accepted at once. Places without
-  anyone go to the admins' round. The review also takes what the owner and
+  grant. Places without anyone go to the admins' round. A review is a
+  workspace: the list on the left is grouped by what it asks of you (**Needs
+  you**; **Asked, waiting**; **Advice says keep**, accepted at once;
+  **Decided**; **Removed in Azure**), and the panel on the right has what is
+  needed to decide, with the four decisions. Deciding moves to the next item
+  that needs you; J / K move, 1 to 4 decide. Anywhere else in the app, a bar
+  leads back to the review and the item you were on. Finishing a review with
+  removals or changes lands on its to-dos. The review also takes what the owner and
   secret findings flag, each once: an **owner** of an app or group (keep,
   remove, or ask the owner, who is never their own reviewer) and an app's
   **secret** (keep, delete, replace, or ask), in the round of the strongest

@@ -6,6 +6,29 @@ carries a version). `make release V=X.Y.Z` turns that heading into
 `## [X.Y.Z] - YYYY-MM-DD`, bumps the version and tags `vX.Y.Z` — see
 [README-MAKE.md](README-MAKE.md) and `scripts/release.sh`.
 
+## 2026-11-28
+
+- **A review is a workspace.** The list is grouped by what it asks of you:
+  Needs you, Asked, Advice says keep (accepted at once), Decided. Beside it,
+  a panel has everything needed to decide: what the grant allows, who gave
+  it, how it is used, why it is flagged, the advice, the decisions. Deciding
+  moves to the next item; J / K move, 1 to 4 decide. Details open in the
+  panel; the full grant page in a new tab. The status tiles fold into its
+  header, and "Accept advice" there applies only to what the advice says to
+  keep.
+- **A way back to your review** from anywhere in the app, to the item you
+  were on.
+- **Grant links open a side panel** on every list (an identity's access map
+  and list, Who can do what, a place's access, Changes, Needs a look, To
+  do): the grant, its review and its decisions, without leaving the page.
+  Ctrl / Cmd click, or "Full grant page", opens the page in a new tab.
+- **Home starts with Your work**: to decide, to do, to look at, and changes
+  since your last visit; the side menu shows the same counts.
+- **Needs a look, one block per person or app**, with each of its grants and
+  reasons; a grant in your review says "Decide in your November review".
+- **Pages hand over**: finishing a review lands on its to-dos ("Copy these
+  commands"); a done to-do links to the change that confirms it.
+
 ## [0.36.1] - 2026-11-18
 
 - **How it works** (`/help`, in the side menu): a page for newcomers on the
