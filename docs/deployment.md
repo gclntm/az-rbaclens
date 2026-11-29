@@ -418,7 +418,7 @@ found".
 ### Container hardening
 
 - **No root:** the backend runs as `app` (uid 1000), the frontend as
-  nginx's own user (uid 101, `nginx-unprivileged`, listening on 8080 inside
+  nginx's own user (uid 101, from the official nginx image, listening on 8080 inside
   the container; compose publishes it on the host's port 80), and the
   backup job as `postgres` (uid 70). Postgres starts as root only to drop
   to its own user. On a Linux host, `./backups` must be writable by uid 70
