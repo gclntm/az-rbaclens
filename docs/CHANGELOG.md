@@ -6,7 +6,7 @@ carries a version). `make release V=X.Y.Z` turns that heading into
 `## [X.Y.Z] - YYYY-MM-DD`, bumps the version and tags `vX.Y.Z` — see
 [README-MAKE.md](README-MAKE.md) and `scripts/release.sh`.
 
-## 2026-11-28
+## [0.37.0] - 2026-11-28
 
 - **A review is a workspace.** The list is grouped by what it asks of you:
   Needs you, Asked, Advice says keep (accepted at once), Decided. Beside it,
