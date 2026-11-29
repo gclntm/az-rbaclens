@@ -17,13 +17,19 @@ FROM deps AS build
 COPY . .
 RUN npm run build
 
-# The same nginx, built to run as its own user (uid 101), not root: it listens
-# on 8080 (compose publishes it on the host's port 80) and keeps its pid in /tmp.
-FROM nginxinc/nginx-unprivileged:1.30-alpine AS prod
+# The official nginx image, made to run as its own user (uid 101), not root: it
+# listens on 8080 (compose publishes it on the host's port 80) and keeps its pid
+# and temporary files in /tmp. The same changes nginxinc/nginx-unprivileged
+# makes, done here because that image lags the official one on nginx fixes.
+FROM nginx:1.30-alpine AS prod
 # Alpine security updates the base image hasn't picked up yet (make scan <env>
-# and the release's Trivy step fail on a fixable CRITICAL), then nginx's own user.
-USER root
-RUN apk upgrade --no-cache
+# and the release's Trivy step fail on a fixable CRITICAL).
+RUN apk upgrade --no-cache \
+    && sed -i '/^user /d' /etc/nginx/nginx.conf \
+    && sed -i 's,^pid .*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
+    && sed -i '/^http {/a \    client_body_temp_path /tmp/client_temp;\n    proxy_temp_path /tmp/proxy_temp;\n    fastcgi_temp_path /tmp/fastcgi_temp;\n    uwsgi_temp_path /tmp/uwsgi_temp;\n    scgi_temp_path /tmp/scgi_temp;' /etc/nginx/nginx.conf \
+    && chown -R 101:0 /var/cache/nginx /etc/nginx \
+    && chmod -R g+w /var/cache/nginx /etc/nginx
 USER 101
 COPY --from=build /app/dist /usr/share/nginx/html
 # Rendered at start into /etc/nginx/conf.d/default.conf (see the template's header).
