@@ -62,9 +62,21 @@ class FindingRead(BaseModel):
     decision: ReviewDecisionRead | None = None
 
 
+class FindingReviewRef(BaseModel):
+    """This month's review item for the finding's grant, still to decide by the caller."""
+
+    round_id: int
+    item_id: int
+    period: str
+
+
 class CurrentFindingRead(FindingRead):
     """A finding on a *current* RA, with the context a cross-scope list needs."""
 
+    # The grant's id (``/grants/{grant_id}``).
+    grant_id: str | None = None
+    # Set by ``GET /findings`` when a review the caller can decide covers the grant.
+    review: FindingReviewRef | None = None
     scope: str
     scope_name: str | None
     scope_level: str

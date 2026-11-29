@@ -10,6 +10,7 @@ vi.mock("@/api/client", async (original) => ({
   api: { reviews: { list: () => reviews() } },
 }));
 vi.mock("@/pages/changes/ChangesFeed", () => ({ default: () => null }));
+vi.mock("@/components/YourWork", () => ({ default: () => null }));
 
 import MyHome from "./MyHome";
 

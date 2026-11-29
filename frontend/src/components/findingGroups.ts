@@ -36,3 +36,44 @@ export function groupCountText(groups: { findings: unknown[] }[]): string {
   const grants = groups.length;
   return `${grants} ${grants === 1 ? "grant" : "grants"}, ${reasons} ${reasons === 1 ? "reason" : "reasons"}`;
 }
+
+/** Every flagged grant of one person or app, shown as one block. */
+export type IdentityGroup<F extends CurrentFinding> = {
+  key: string;
+  principalId: string;
+  name: string | null;
+  type: string;
+  severity: FindingSeverity;
+  grants: FindingGroup<F>[];
+  reasons: number;
+};
+
+/**
+ * Findings grouped by person or app, then by grant, in the order of each one's
+ * worst finding (the API sorts worst first), so one identity is one block.
+ */
+export function groupByIdentity<F extends CurrentFinding>(findings: F[]): IdentityGroup<F>[] {
+  const byId = new Map<string, F[]>();
+  for (const f of findings) {
+    const key = f.principal_id.toLowerCase();
+    const list = byId.get(key);
+    if (list) list.push(f);
+    else byId.set(key, [f]);
+  }
+  return [...byId.entries()].map(([key, fs]) => {
+    const grants = groupByGrant(fs);
+    const severity = grants.reduce<FindingSeverity>(
+      (worst, g) => (SEVERITY_ORDER[g.severity] < SEVERITY_ORDER[worst] ? g.severity : worst),
+      grants[0].severity,
+    );
+    return {
+      key,
+      principalId: fs[0].principal_id,
+      name: fs[0].principal_name,
+      type: fs[0].principal_type,
+      severity,
+      grants,
+      reasons: fs.length,
+    };
+  });
+}

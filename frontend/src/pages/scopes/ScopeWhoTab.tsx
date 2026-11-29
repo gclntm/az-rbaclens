@@ -24,7 +24,7 @@ import {
   WHO_ACCENT,
 } from "@/components/classes";
 import { cx } from "@/components/classes";
-import { grantHref, originText } from "@/pages/grants/grantUtils";
+import { originText } from "@/pages/grants/grantUtils";
 import { principalHref, typeLabel } from "@/pages/principals/principalUtils";
 
 import { LEVEL_SHORT, scopeHref, treeLabel } from "./scopeUtils";
@@ -43,6 +43,7 @@ import {
   summarySentence,
   type KindFilter,
 } from "./whoUtils";
+import { GrantLink } from "@/components/grant/GrantDrawer";
 
 const KINDS: { key: KindFilter; label: string }[] = [
   { key: "all", label: "Everyone" },
@@ -340,7 +341,7 @@ function IdentityRow({ identity: i, entra = false }: { identity: CapabilityIdent
           {grant?.grant_id && (
             <>
               {" · "}
-              <Link to={grantHref(grant.grant_id)}>details</Link>
+              <GrantLink grantId={grant.grant_id}>details</GrantLink>
             </>
           )}
         </span>

@@ -6,13 +6,13 @@ import { pillClass } from "@/components/chips";
 import { EMPTY_STATE, FILTER_BAR, FILTER_SEP, LEVEL_PILL, WHO_ACCENT } from "@/components/classes";
 import Button from "@/components/Button";
 import { api, type AccessChange, type ChangesParams, type ChangesResponse } from "@/api/client";
-import { grantHref } from "@/pages/grants/grantUtils";
 import { principalHref } from "@/pages/principals/principalUtils";
 import { scopeHref, scopeLabel } from "@/pages/scopes/scopeUtils";
 import { LEVEL_INFO } from "@/pages/scopes/whoUtils";
 import { cx } from "@/components/classes";
 
 import { byDay, changeParts, isGiven, sourceText, timeText } from "./changeUtils";
+import { GrantLink } from "@/components/grant/GrantDrawer";
 
 const PAGE = 50;
 
@@ -186,7 +186,7 @@ function ChangeRow({ change: c }: { change: AccessChange }) {
   const p = changeParts(c);
   const who = c.principal_name ?? c.principal_id;
   const where = scopeLabel(c.scope, c.scope_name);
-  const role = c.grant_id && c.kind === "granted" ? <Link to={grantHref(c.grant_id)}>{p.role}</Link> : <strong>{p.role}</strong>;
+  const role = c.grant_id && c.kind === "granted" ? <GrantLink grantId={c.grant_id}>{p.role}</GrantLink> : <strong>{p.role}</strong>;
   return (
     <li className="grid grid-cols-[4.75rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 border-t border-t-secondary py-2 first:border-t-0 max-[640px]:grid-cols-[1.5rem_minmax(0,1fr)]">
       <span className="pt-0.5 text-[0.8125rem] whitespace-nowrap text-tertiary tabular-nums max-[640px]:-order-1 max-[640px]:pt-0 max-[640px]:[grid-column:2]">{timeText(c)}</span>

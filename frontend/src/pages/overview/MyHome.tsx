@@ -5,6 +5,7 @@ import Button from "@/components/Button";
 import { BADGE, BADGE_LEVEL, CAPTION, EMPTY_STATE } from "@/components/classes";
 import { api, type Me, type ReviewRound } from "@/api/client";
 import { PageHeader, SectionCard } from "@/components/PageTemplate";
+import YourWork from "@/components/YourWork";
 import { placesText } from "@/hooks/useMe";
 import ChangesFeed from "@/pages/changes/ChangesFeed";
 import { principalHref } from "@/pages/principals/principalUtils";
@@ -45,6 +46,7 @@ export default function MyHome({ me }: { me: Me }) {
   return (
     <>
       <PageHeader title="Home" sub={`Hello${me.name ? `, ${me.name}` : ""}.`} />
+      <YourWork />
 
       <p className={SENTENCE}>
         {places.length > 0 ? (

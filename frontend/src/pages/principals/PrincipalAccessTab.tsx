@@ -20,7 +20,7 @@ import {
 } from "@/components/classes";
 import ConditionTag from "@/components/ConditionTag";
 import PimTag from "@/components/PimTag";
-import { credentialText, grantHref, originText } from "@/pages/grants/grantUtils";
+import { credentialText, originText } from "@/pages/grants/grantUtils";
 import { formatDay } from "@/pages/scopes/whoUtils";
 import { RoleLink } from "@/components/RoleDetailDrawer";
 import { SectionCard } from "@/components/PageTemplate";
@@ -40,6 +40,7 @@ import {
   viaLabel,
   type AccessFilter,
 } from "./principalUtils";
+import { GrantLink } from "@/components/grant/GrantDrawer";
 
 /** How a grant reaches them, as a badge colour. */
 const SOURCE_TONE = {
@@ -199,7 +200,7 @@ export default function PrincipalAccessTab({ data }: { data: PrincipalPage }) {
                       {r.grant_id && (
                         <>
                           {" · "}
-                          <Link to={grantHref(r.grant_id)}>details</Link>
+                          <GrantLink grantId={r.grant_id}>details</GrantLink>
                         </>
                       )}
                     </td>

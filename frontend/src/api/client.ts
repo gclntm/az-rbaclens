@@ -561,6 +561,10 @@ export type Finding = {
 
 /** A finding on a current RA, with the context a cross-scope list needs. */
 export type CurrentFinding = Finding & {
+  /** The grant's id (``/grants/{grant_id}``). */
+  grant_id?: string | null;
+  /** This month's review item for the grant, still to decide by you (GET /findings). */
+  review?: { round_id: number; item_id: number; period: string } | null;
   scope: string;
   scope_name: string | null;
   scope_level: ScopeLevel;
@@ -589,7 +593,7 @@ export type FindingListParams = {
   limit?: number;
   offset?: number;
   /** "grant": page by grant, each with all its matching findings; total, offset and limit count grants. */
-  per?: "finding" | "grant";
+  per?: "finding" | "grant" | "identity";
 };
 
 /** Retention policy from server settings; 0 means keep everything. */
@@ -1165,6 +1169,8 @@ export type ChangesParams = {
   scope?: string;
   principal?: string;
   days?: number;
+  /** Only changes after this moment (ISO), within ``days``. */
+  after?: string;
   direction?: "all" | "given" | "removed";
   powerful_only?: boolean;
   limit?: number;
@@ -1879,8 +1885,10 @@ export const api = {
         body: JSON.stringify({ decision, note: note ?? null }),
       }),
     finish: (id: number) => request<ReviewRound>(`/reviews/${id}/finish`, { method: "POST" }),
-    acceptAdvice: (id: number) =>
-      request<Record<ReviewDecisionKind, number>>(`/reviews/${id}/accept-advice`, { method: "POST" }),
+    acceptAdvice: (id: number, only?: "keep") =>
+      request<Record<ReviewDecisionKind, number>>(`/reviews/${id}/accept-advice${only ? `?only=${only}` : ""}`, {
+        method: "POST",
+      }),
     exportUrl: (id: number) => `${BASE}/reviews/${id}/export`,
     open: () => request<Record<string, number>>("/reviews/open", { method: "POST" }),
   },

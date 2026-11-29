@@ -254,6 +254,14 @@ def test_changes_endpoint_filters_place_direction_and_level(app_with_sqlite: Tes
         app_with_sqlite.get("/api/changes", params={"scope": "/subscriptions/nope"}).status_code
         == 404
     )
+    # "Since your last visit": only what happened after that moment.
+    from datetime import UTC, datetime, timedelta
+
+    newest = datetime.fromisoformat(first["occurred_at"].replace("Z", "+00:00"))
+    later = (newest + timedelta(seconds=1)).astimezone(UTC).isoformat()
+    assert app_with_sqlite.get("/api/changes", params={"after": later}).json()["total"] == 0
+    earlier = (newest - timedelta(days=2)).astimezone(UTC).isoformat()
+    assert app_with_sqlite.get("/api/changes", params={"after": earlier}).json()["total"] == 4
 
 
 # ---- default schedules ---------------------------------------------------------------------

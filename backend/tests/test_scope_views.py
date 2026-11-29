@@ -424,6 +424,33 @@ def test_global_findings_page_by_grant(app_with_sqlite: TestClient):
     assert app_with_sqlite.get("/api/findings", params={"per": "role"}).status_code == 422
 
 
+def test_global_findings_page_by_identity_and_point_at_the_review(app_with_sqlite: TestClient):
+    from datetime import UTC, datetime
+
+    from app.core.reviews import open_and_sync
+    from app.db.session import SessionLocal
+
+    _add_open_finding_world(app_with_sqlite)
+    flat = app_with_sqlite.get("/api/findings").json()["findings"]
+    people = {f["principal_id"].lower() for f in flat}
+    body = app_with_sqlite.get("/api/findings", params={"per": "identity"}).json()
+    assert body["total"] == len(people)
+    page = app_with_sqlite.get("/api/findings", params={"per": "identity", "limit": 1}).json()
+    assert (
+        len({f["principal_id"].lower() for f in page["findings"]}) == 1
+    )  # all of one, none of another
+    assert all(f["grant_id"] for f in page["findings"])
+    assert all(f["review"] is None for f in flat)  # no review open yet
+
+    with SessionLocal() as db:
+        open_and_sync(db, datetime.now(UTC))
+    flat = app_with_sqlite.get("/api/findings").json()["findings"]
+    refs = [f["review"] for f in flat if f["review"]]
+    assert refs and all(
+        r["item_id"] and r["round_id"] for r in refs
+    )  # sign-in off: an admin decides all
+
+
 def test_bulk_decisions_apply_to_all_and_feed_decided_filter(app_with_sqlite: TestClient):
     _add_open_finding_world(app_with_sqlite)
     fps = [f["fingerprint"] for f in app_with_sqlite.get("/api/findings").json()["findings"]]

@@ -18,6 +18,8 @@ import { useToast } from "@/components/Toast";
 import { isRestricted, placesText, useMe } from "@/hooks/useMe";
 import ChangesFeed from "@/pages/changes/ChangesFeed";
 
+import YourWork from "@/components/YourWork";
+
 import MyHome from "./MyHome";
 import { agoText, grantHref } from "@/pages/grants/grantUtils";
 import { principalHref } from "@/pages/principals/principalUtils";
@@ -165,6 +167,8 @@ function TenantHome() {
           </span>
         </div>
       </PageHeader>
+
+      <YourWork />
 
       {me?.signed_in && me.responsible_for.length > 0 && (
         <p className={SENTENCE}>

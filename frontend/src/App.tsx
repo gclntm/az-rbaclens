@@ -7,6 +7,8 @@ import CommandPalette from "@/components/CommandPalette";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { GroupMembersProvider } from "@/components/GroupMembersDrawer";
+import ReviewReturnBar from "@/components/ReviewReturnBar";
+import { GrantDrawerProvider } from "@/components/grant/GrantDrawer";
 import OpenAccessBanner from "@/components/OpenAccessBanner";
 import { RoleDetailProvider } from "@/components/RoleDetailDrawer";
 import SideMenu from "@/components/SideMenu";
@@ -54,10 +56,12 @@ export default function App() {
     <AuthProvider>
       <RoleDetailProvider>
         <GroupMembersProvider>
+        <GrantDrawerProvider>
           <div className="grid min-h-screen grid-cols-[240px_minmax(0,1fr)] max-[860px]:grid-cols-[minmax(0,1fr)]">
             <SideMenu />
             <main className="page-content grid grid-cols-[minmax(0,1fr)] content-start gap-6 px-8 py-6 max-[860px]:p-4 print:m-0! print:w-full! print:max-w-full! print:overflow-visible! print:p-0! print:[&>.card:first-of-type]:hidden">
               <OpenAccessBanner />
+              <ReviewReturnBar />
               <ErrorBoundary resetKey={pathname}>
               <Suspense fallback={<p className="my-[1em] text-quaternary">Loading…</p>}>
               <Routes>
@@ -89,6 +93,7 @@ export default function App() {
             </main>
           </div>
           <CommandPalette />
+        </GrantDrawerProvider>
         </GroupMembersProvider>
       </RoleDetailProvider>
     </AuthProvider>

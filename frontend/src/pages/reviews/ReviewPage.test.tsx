@@ -21,6 +21,7 @@ vi.mock("@/api/client", async (original) => ({
       decide: (rid: number, itemId: number, d: ReviewDecisionKind | null, note?: string | null) => decide(rid, itemId, d, note),
       exportUrl: () => "/api/reviews/1/export",
     },
+    grants: { detail: async () => Promise.reject(new Error("404")) },
   },
 }));
 
@@ -56,30 +57,32 @@ function show(canDecide = true) {
   );
 }
 
-const card = (name: string) => screen.getByText(name).closest("article") as HTMLElement;
-const button = (name: string, label: string) =>
-  [...card(name).querySelectorAll("button")].find((b) => b.textContent === label) as HTMLButtonElement;
+const panel = () => screen.getByRole("article", { name: "The item to decide" });
+const button = (label: string) =>
+  [...panel().querySelectorAll("button")].find((b) => b.textContent?.startsWith(label)) as HTMLButtonElement | undefined;
+const shownName = () => panel().querySelector("header a")?.textContent;
 
-beforeEach(() => decide.mockClear());
+beforeEach(() => {
+  decide.mockClear();
+  localStorage.clear();
+});
 afterEach(cleanup);
 
-describe("review decisions", () => {
-  it("keeps a grant in one click, and a second click on it takes the decision back", async () => {
+describe("the review workspace", () => {
+  it("opens on the first item that needs you, and moves on once decided", async () => {
     show();
-    await screen.findByText("Alice");
-    fireEvent.click(screen.getByRole("button", { name: "All 2" }));
-    fireEvent.click(button("Alice", "Keep"));
+    await waitFor(() => expect(shownName()).toBe("Alice"));
+    fireEvent.click(button("Keep")!);
     await waitFor(() => expect(decide).toHaveBeenCalledWith(1, 1, "keep", undefined));
-    await waitFor(() => expect(button("Alice", "Keep").getAttribute("aria-pressed")).toBe("true"));
-
-    fireEvent.click(button("Alice", "Keep"));
-    await waitFor(() => expect(decide).toHaveBeenLastCalledWith(1, 1, null, undefined));
+    await waitFor(() => expect(shownName()).toBe("Bob"));
   });
 
   it("asks what to change in place before deciding Change", async () => {
     show();
-    await screen.findByText("Bob");
-    fireEvent.click(button("Bob", "Change"));
+    await waitFor(() => expect(shownName()).toBe("Alice"));
+    fireEvent.click(screen.getByRole("button", { name: /^Bob/ }));
+    await waitFor(() => expect(shownName()).toBe("Bob"));
+    fireEvent.click(button("Change")!);
     expect(decide).not.toHaveBeenCalled();
     const note = screen.getByLabelText("What to change");
     fireEvent.change(note, { target: { value: "Make it PIM-eligible" } });
@@ -87,10 +90,25 @@ describe("review decisions", () => {
     await waitFor(() => expect(decide).toHaveBeenCalledWith(1, 2, "change", "Make it PIM-eligible"));
   });
 
+  it("decides and moves with the keyboard", async () => {
+    show();
+    await waitFor(() => expect(shownName()).toBe("Alice"));
+    fireEvent.keyDown(window, { key: "j" });
+    await waitFor(() => expect(shownName()).toBe("Bob"));
+    fireEvent.keyDown(window, { key: "2" });
+    await waitFor(() => expect(decide).toHaveBeenCalledWith(1, 2, "remove", undefined));
+  });
+
+  it("remembers the review for the way back", async () => {
+    show();
+    await waitFor(() => expect(shownName()).toBe("Alice"));
+    expect(JSON.parse(localStorage.getItem("rbaclens.review")!)).toMatchObject({ id: 1, left: 2, item: 1 });
+  });
+
   it("shows no decision buttons to someone who cannot decide", async () => {
     show(false);
-    await screen.findByText("Alice");
-    expect(button("Alice", "Keep")).toBeUndefined();
+    await waitFor(() => expect(shownName()).toBe("Alice"));
+    expect(button("Keep")).toBeUndefined();
     expect(screen.getByText("Only the reviewer or an admin can decide here.")).toBeTruthy();
   });
 });

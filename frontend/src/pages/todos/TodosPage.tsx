@@ -10,15 +10,16 @@ import Commands from "@/components/advice/Commands";
 import { PageHeader, SectionCard, StatusTile, StatusTiles } from "@/components/PageTemplate";
 import { useToast } from "@/components/Toast";
 import { useMe } from "@/hooks/useMe";
-import { formatDay, grantHref } from "@/pages/grants/grantUtils";
+import { formatDay } from "@/pages/grants/grantUtils";
 import { principalHref, typeLabel } from "@/pages/principals/principalUtils";
-import { periodLabel, subjectLine } from "@/pages/reviews/reviewUtils";
+import { commentText, periodLabel, subjectLine } from "@/pages/reviews/reviewUtils";
 import { scopeHref, scopeLabel } from "@/pages/scopes/scopeUtils";
 import { Button } from "@/ui/untitled/components/base/buttons/button";
 import { cx } from "@/components/classes";
 
 import TodosTable from "./TodosTable";
 import { dueWords, STATUS_LABEL } from "./todoUtils";
+import { GrantLink } from "@/components/grant/GrantDrawer";
 
 const STATUSES: (TodoStatus | "all")[] = ["open", "done", "dismissed", "all"];
 
@@ -90,7 +91,14 @@ export default function TodosPage() {
 
   async function copyScript() {
     try {
-      await navigator.clipboard.writeText(await api.todos.script(show));
+      // One review's to-dos (after finishing it): exactly the commands shown here.
+      const text = roundId
+        ? (rows ?? [])
+            .filter((t) => t.status === "open")
+            .map((t) => `# ${commentText(`${t.principal_name ?? t.principal_id} · ${subjectLine(t) ?? t.role_name ?? "role"} on ${t.scope_name ?? t.scope}`)}\n${t.commands.join("\n")}`)
+            .join("\n")
+        : await api.todos.script(show);
+      await navigator.clipboard.writeText(text);
       showToast("Script copied. Read it before running.", "success");
     } catch (e) {
       showToast((e as Error).message, "error");
@@ -138,7 +146,7 @@ export default function TodosPage() {
         actions={
           <>
             <Button color="secondary" size="sm" iconLeading={Copy01} onClick={copyScript}>
-              Copy removal script
+              {roundId ? "Copy these commands" : "Copy removal script"}
             </Button>
             <DownloadLink href={api.todos.exportUrl(show)}>Export CSV</DownloadLink>
           </>
@@ -244,7 +252,7 @@ function TodoCard({ todo: t, onChanged }: { todo: Todo; onChanged: () => void })
         )}
         {t.decided_by_name && ` · decided by ${t.decided_by_name}`}
         {t.reviewer_name && ` · reviewer ${t.reviewer_name}`}
-        {t.advice_rule && ` · advice ${t.advice_rule.split(" ")[0]}`} · <Link to={grantHref(t.grant_id)}>the grant</Link>
+        {t.advice_rule && ` · advice ${t.advice_rule.split(" ")[0]}`} · <GrantLink grantId={t.grant_id}>the grant</GrantLink>
       </p>
       {t.note && <p className="my-[1em]">Note: {t.note}</p>}
       {t.status === "open" && (
@@ -261,7 +269,9 @@ function TodoCard({ todo: t, onChanged }: { todo: Todo; onChanged: () => void })
       )}
       {t.status === "done" && (
         <p className={cx("my-[1em]", CAPTION)}>
-          Done: the daily check of {t.done_at ? formatDay(t.done_at) : "—"} no longer saw the grant.
+          Done: the daily check of {t.done_at ? formatDay(t.done_at) : "—"} no longer saw{" "}
+          {t.kind === "owner" ? "the owner" : t.kind === "secret" ? "the secret" : "the grant"}.{" "}
+          <Link to={`${principalHref(t.principal_id)}#changes`}>See the change →</Link>
           {t.replacements.length > 0 && ` They now hold ${t.replacements.join(", ")} there; next month's review covers it.`}
         </p>
       )}

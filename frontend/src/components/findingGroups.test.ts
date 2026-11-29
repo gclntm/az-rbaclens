@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CurrentFinding } from "@/api/client";
 
-import { groupByGrant, groupCountText } from "./findingGroups";
+import { groupByGrant, groupByIdentity, groupCountText } from "./findingGroups";
 
 function f(over: Partial<CurrentFinding>): CurrentFinding {
   return {
@@ -27,3 +27,18 @@ describe("groupByGrant", () => {
     expect(groupCountText(groups)).toBe("2 grants, 3 reasons");
   });
 });
+
+describe("groupByIdentity", () => {
+  it("puts every grant of one person or app in one block, worst first", () => {
+    const blocks = groupByIdentity([
+      f({ principal_id: "app", severity: "high", category: "app_owners" }),
+      f({ principal_id: "ada", role_assignment_id: 9, severity: "medium" }),
+      f({ principal_id: "APP", role_assignment_id: 8, severity: "low", category: "redundant" }),
+    ]);
+    expect(blocks.map((b) => b.key)).toEqual(["app", "ada"]);
+    expect(blocks[0].grants).toHaveLength(2);
+    expect(blocks[0].reasons).toBe(2);
+    expect(blocks[0].severity).toBe("high");
+  });
+});
+

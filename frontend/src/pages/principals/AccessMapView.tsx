@@ -6,13 +6,14 @@ import { EMPTY_STATE, LEVEL_TAG } from "@/components/classes";
 import NavIcon from "@/components/NavIcon";
 import TreeLines from "@/components/tree/TreeLines";
 import { treeGuides } from "@/components/tree/treeGuides";
-import { formatDay, grantHref, originText } from "@/pages/grants/grantUtils";
+import { formatDay, originText } from "@/pages/grants/grantUtils";
 import { LEVEL_LABEL, LEVEL_SHORT, scopeHref, treeLabel } from "@/pages/scopes/scopeUtils";
 import { LEVEL_INFO } from "@/pages/scopes/whoUtils";
 import { cx } from "@/components/classes";
 
 
 import { buildAccessMap, flattenTree, type PlaceMeta } from "./accessMap";
+import { GrantLink } from "@/components/grant/GrantDrawer";
 
 /** A grant as a chip, coloured by what it allows (put LEVEL_CHIP[level] beside it). */
 export const AM_CHIP =
@@ -132,7 +133,7 @@ function GrantChip({ grant: g }: { grant: PrincipalAccessRow }) {
   );
   return (
     <span className={cx(AM_CHIP, LEVEL_CHIP[level])} title={tip}>
-      {g.grant_id ? <Link to={grantHref(g.grant_id)}>{label}</Link> : label}
+      {g.grant_id ? <GrantLink grantId={g.grant_id}>{label}</GrantLink> : label}
     </span>
   );
 }

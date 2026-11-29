@@ -12,7 +12,7 @@ import {
 import ConditionTag from "@/components/ConditionTag";
 import PimTag from "@/components/PimTag";
 import { formatDay } from "./whoUtils";
-import { grantHref, originText } from "@/pages/grants/grantUtils";
+import { originText } from "@/pages/grants/grantUtils";
 import { principalHref, typeLabel } from "@/pages/principals/principalUtils";
 import { RoleLink } from "@/components/RoleDetailDrawer";
 import ScopeTree from "@/components/ScopeTree";
@@ -55,6 +55,7 @@ import {
   worstOpenSeverity,
   type AssignmentFilter,
 } from "./scopeUtils";
+import { GrantLink } from "@/components/grant/GrantDrawer";
 
 const PAGE = 50;
 const SOURCES: AssignmentSource[] = ["direct", "inherited", "below"];
@@ -274,7 +275,7 @@ export default function ScopeAccessTab({
                         {r.grant_id && (
                           <>
                             {" · "}
-                            <Link to={grantHref(r.grant_id)}>details</Link>
+                            <GrantLink grantId={r.grant_id}>details</GrantLink>
                           </>
                         )}
                       </td>

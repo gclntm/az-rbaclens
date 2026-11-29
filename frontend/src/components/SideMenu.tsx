@@ -1,50 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 
-import { api } from "@/api/client";
 import AuthStatus from "@/auth/AuthStatus";
 import { PALETTE_HINT } from "@/components/CommandPalette";
 import FreshnessLine from "@/components/FreshnessLine";
 import { NAV_ICONS, type NavIconName } from "@/components/NavIcon";
 import { countText, isCurrent } from "@/components/navUtils";
 import VersionTag from "@/components/VersionTag";
-import { useActivePolling } from "@/hooks/useActivePolling";
 import { isRestricted, useMe } from "@/hooks/useMe";
+import { useWork } from "@/hooks/useWork";
 import { ThemeToggle } from "@/theme/ThemeToggle";
 import { NavItemBase } from "@/ui/untitled/components/application/app-navigation/base-components/nav-item";
 import { Badge } from "@/ui/untitled/components/base/badges/badges";
-
-const POLL_MS = 5 * 60_000;
-
-/** Open to-dos from the person's reviews (everything with sign-in off). */
-function useTodosOpen(): { open: number; overdue: number } {
-  const [n, setN] = useState({ open: 0, overdue: 0 });
-  const load = useCallback(() => {
-    api.todos
-      .summary()
-      .then((s) => setN({ open: s.mine_open, overdue: s.mine_overdue }))
-      .catch(() => setN({ open: 0, overdue: 0 }));
-  }, []);
-  useEffect(load, [load]);
-  useActivePolling(load, POLL_MS, true);
-  return n;
-}
-
-/** Review items waiting for a decision by the person using the app. */
-function useReviewsWaiting(): number {
-  const me = useMe();
-  const [waiting, setWaiting] = useState(0);
-  const mine = !!me?.signed_in;
-  const load = useCallback(() => {
-    api.reviews
-      .list({ mine })
-      .then((rounds) => setWaiting(rounds.filter((r) => r.can_decide).reduce((n, r) => n + r.blocking, 0)))
-      .catch(() => setWaiting(0));
-  }, [mine]);
-  useEffect(load, [load]);
-  useActivePolling(load, POLL_MS, true);
-  return waiting;
-}
 
 type ItemSpec = {
   to: string;
@@ -106,8 +73,7 @@ function Group({ label, items, pathname }: { label?: string; items: ItemSpec[]; 
  */
 export default function SideMenu() {
   const me = useMe();
-  const waiting = useReviewsWaiting();
-  const todos = useTodosOpen();
+  const work = useWork();
   const admin = !isRestricted(me);
   const nav = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
@@ -136,17 +102,17 @@ export default function SideMenu() {
     {
       label: "To do",
       items: [
-        { to: "/reviews", icon: "reviews", label: "Reviews", count: waiting, countTitle: "waiting for a decision" },
+        { to: "/reviews", icon: "reviews", label: "Reviews", count: work.decide, countTitle: "waiting for a decision" },
         {
           to: "/todos",
           icon: "todo",
           label: "To do",
-          count: todos.open,
-          countTitle: todos.overdue ? `open, ${todos.overdue} overdue` : "changes to make in Azure",
-          urgent: todos.overdue > 0,
+          count: work.todos,
+          countTitle: work.overdue ? `open, ${work.overdue} overdue` : "changes to make in Azure",
+          urgent: work.overdue > 0,
         },
-        { to: "/findings", icon: "look", label: "Needs a look" },
-        { to: "/changes", icon: "changes", label: "Changes" },
+        { to: "/findings", icon: "look", label: "Needs a look", count: work.look, countTitle: "grants with a high-priority reason" },
+        { to: "/changes", icon: "changes", label: "Changes", count: work.changes, countTitle: "new since you last looked" },
       ],
     },
     {

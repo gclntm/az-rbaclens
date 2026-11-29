@@ -1,16 +1,15 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import type { IdentityAdvice } from "@/api/client";
 import { cx, LEVEL_TAG } from "@/components/classes";
 import { SectionCard } from "@/components/PageTemplate";
-import { grantHref } from "@/pages/grants/grantUtils";
 import { LEVEL_SHORT, scopeLabel } from "@/pages/scopes/scopeUtils";
 
 import AiExplain from "./AiExplain";
 import { ACTION_LABEL, WEIGHT_LABEL, controlsText, ruleId } from "./adviceUtils";
 import { ADVICE_HOW, ADVICE_NOTE, ADVICE_WEIGHT, ADVICE_WEIGHT_TONE, CAPTION_MUTED } from "./AdviceBox";
 import Commands from "./Commands";
+import { GrantLink } from "@/components/grant/GrantDrawer";
 
 /** The weight's colour, for the line down the side of an opened item. */
 const ACCENT: Record<string, string> = {
@@ -89,9 +88,9 @@ export default function WhatToDo({
                     {a.grants.map((g) => (
                       <li key={g.grant_id}>
                         <span className={LEVEL_TAG}>{LEVEL_SHORT[g.scope_level]}</span>{" "}
-                        <Link to={grantHref(g.grant_id)}>
+                        <GrantLink grantId={g.grant_id}>
                           {g.role_name ?? "Unnamed role"} on {scopeLabel(g.scope, g.scope_name)}
-                        </Link>
+                        </GrantLink>
                       </li>
                     ))}
                   </ul>

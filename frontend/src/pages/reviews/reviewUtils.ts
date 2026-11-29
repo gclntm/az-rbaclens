@@ -138,3 +138,36 @@ export const KIND_SECTIONS: { kind: SubjectKind; title: string }[] = [
   { kind: "owner", title: "Owners of apps and groups" },
   { kind: "secret", title: "Secrets and certificates" },
 ];
+
+/** The review someone is working on, remembered in this browser for the way-back bar. */
+export type RememberedReview = { id: number; title: string; left: number; item: number | null; at: number };
+
+const REVIEW_KEY = "rbaclens.review";
+/** Forgotten after a day: yesterday's review is not "where you were". */
+const REMEMBER_MS = 24 * 3600 * 1000;
+
+export function rememberReview(r: Omit<RememberedReview, "at">): void {
+  try {
+    localStorage.setItem(REVIEW_KEY, JSON.stringify({ ...r, at: Date.now() }));
+  } catch {
+    // storage blocked: no way-back bar, nothing else changes
+  }
+}
+
+export function forgetReview(id?: number): void {
+  try {
+    const r = rememberedReview();
+    if (id === undefined || r?.id === id) localStorage.removeItem(REVIEW_KEY);
+  } catch {
+    // storage blocked
+  }
+}
+
+export function rememberedReview(now: number = Date.now()): RememberedReview | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(REVIEW_KEY) ?? "null") as RememberedReview | null;
+    return r && typeof r.id === "number" && now - r.at < REMEMBER_MS ? r : null;
+  } catch {
+    return null;
+  }
+}

@@ -4,15 +4,16 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audit import _actor_from_request
-from app.core.current_view import FindingRef, current_view
+from app.core.current_view import FindingRef, current_view, grant_id
 from app.core.findings import compute_scan_findings, finding_sort_key
+from app.core.security import require_auth
 from app.core.visibility import vis_of
 from app.db.models import Finding, ReviewDecision, RoleAssignment, Scan, ScanCoverage
 from app.db.session import get_session
@@ -22,6 +23,7 @@ from app.schemas.findings import (
     CurrentFindingRead,
     CurrentFindings,
     FindingRead,
+    FindingReviewRef,
     FindingsResponse,
     FindingsSummary,
     ReviewDecisionRead,
@@ -196,6 +198,7 @@ def current_finding(ra: RoleAssignment, ref: FindingRef) -> CurrentFindingRead:
     base = FindingRead.model_validate(ref.finding)
     return CurrentFindingRead(
         **base.model_dump(exclude={"status", "decision"}),
+        grant_id=grant_id(ra),
         status=ref.status,
         decision=ref.decision,
         scope=ra.scope,
@@ -212,6 +215,7 @@ def current_finding(ra: RoleAssignment, ref: FindingRef) -> CurrentFindingRead:
 def list_current_findings(
     request: Request,
     session: Annotated[Session, Depends(get_session)],
+    claims: Annotated[dict[str, Any] | None, Depends(require_auth)] = None,
     status: str | None = Query(
         None,
         pattern="^(open|reviewed|accepted_risk|snoozed|resolved|decided)$",
@@ -222,10 +226,11 @@ def list_current_findings(
     q: str | None = Query(None, description="Substring of title, principal, role or scope."),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
-    per: Literal["finding", "grant"] = Query(
+    per: Literal["finding", "grant", "identity"] = Query(
         "finding",
         description="``grant``: page by grant, each with all its findings that match "
-        "(``total``, ``offset`` and ``limit`` count grants).",
+        "(``total``, ``offset`` and ``limit`` count grants); ``identity``: page by "
+        "person or app, each with all its findings that match.",
     ),
 ) -> CurrentFindings:
     """Every finding on the current RA set across all scopes, worst first.
@@ -279,25 +284,45 @@ def list_current_findings(
                 )
             )
         ]
-    if per == "grant":
-        groups: dict[tuple[int, int | str], list[CurrentFindingRead]] = {}
-        for f in items:  # worst first, so a grant sits where its worst finding does
-            groups.setdefault(_grant_key(f), []).append(f)
+    if per in ("grant", "identity"):
+        groups: dict[object, list[CurrentFindingRead]] = {}
+        for f in items:  # worst first, so a group sits where its worst finding does
+            key = _grant_key(f) if per == "grant" else f.principal_id.lower()
+            groups.setdefault(key, []).append(f)
         page = list(groups.values())[offset : offset + limit]
-        return CurrentFindings(
-            summary=summary,
-            total=len(groups),
-            offset=offset,
-            limit=limit,
-            findings=[f for g in page for f in g],
-        )
-    return CurrentFindings(
-        summary=summary,
-        total=len(items),
-        offset=offset,
-        limit=limit,
-        findings=items[offset : offset + limit],
-    )
+        rows, total = [f for g in page for f in g], len(groups)
+    else:
+        rows, total = items[offset : offset + limit], len(items)
+    _attach_reviews(session, rows, claims)
+    return CurrentFindings(summary=summary, total=total, offset=offset, limit=limit, findings=rows)
+
+
+def _attach_reviews(
+    session: Session, rows: list[CurrentFindingRead], claims: dict[str, Any] | None
+) -> None:
+    """Point each finding whose grant is still to decide in this month's review, by
+    the caller, at that review item ("Decide in your November review")."""
+    from app.core.reviews import period_of
+    from app.core.security import who_is
+    from app.db.models import ReviewItem, ReviewRound
+
+    fps = {f.grant_id for f in rows if f.grant_id}
+    if not fps:
+        return
+    oid, _name, admin = who_is(session, claims) if claims is not None else (None, None, True)
+    period = period_of(datetime.now(UTC))
+    refs: dict[str, FindingReviewRef] = {}
+    for item_id, fp, round_id, reviewer in session.execute(
+        select(ReviewItem.id, ReviewItem.subject_key, ReviewRound.id, ReviewRound.reviewer_id)
+        .join(ReviewRound, ReviewRound.id == ReviewItem.round_id)
+        .where(ReviewRound.period == period, ReviewRound.finished_at.is_(None))
+        .where(ReviewItem.kind == "grant", ReviewItem.decision.is_(None))
+        .where(ReviewItem.gone_at.is_(None), ReviewItem.subject_key.in_(fps))
+    ).all():
+        if admin or (oid is not None and oid == reviewer):
+            refs[fp] = FindingReviewRef(round_id=round_id, item_id=item_id, period=period)
+    for f in rows:
+        f.review = refs.get(f.grant_id or "")
 
 
 def _grant_key(f: CurrentFindingRead) -> tuple[int, int | str]:

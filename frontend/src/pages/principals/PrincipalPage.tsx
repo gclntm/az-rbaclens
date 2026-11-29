@@ -188,7 +188,7 @@ export default function PrincipalPage() {
       {tab === "access" && (
         <>
           <PrincipalAccessTab data={data} />
-          <SectionCard icon="changes" title="Changes to their access" hint="Grants given to or removed from them, newest first.">
+          <SectionCard id="changes" icon="changes" title="Changes to their access" hint="Grants given to or removed from them, newest first.">
             <ChangesFeed
               principal={p.id}
               initialDays={90}

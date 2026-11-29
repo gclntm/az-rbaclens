@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import io
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -182,9 +182,13 @@ def decide_item(
 
 @router.post("/reviews/{round_id}/accept-advice", response_model=AcceptAdviceResult)
 def accept_advice(
-    round_id: int, session: Annotated[Session, Depends(get_session)], claims: Claims
+    round_id: int,
+    session: Annotated[Session, Depends(get_session)],
+    claims: Claims,
+    only: Annotated[Literal["keep"] | None, Query()] = None,
 ) -> AcceptAdviceResult:
-    """Confirm the playbook's suggested decision on every item still to decide."""
+    """Confirm the playbook's suggested decision on every item still to decide
+    (``only=keep``: on those the advice says to keep)."""
     oid, name, admin = who_is(session, claims)
     rnd = _get(session, round_id)
     if not _can_decide(rnd, oid, admin):
@@ -192,7 +196,10 @@ def accept_advice(
             status_code=403,
             detail="only the reviewer or an admin can decide, before the review is finished",
         )
-    counts = core.accept_advice(session, _items(session, round_id), oid, name)
+    items = _items(session, round_id)
+    if only:
+        items = [i for i in items if i.suggested == only]
+    counts = core.accept_advice(session, items, oid, name)
     session.commit()
     return AcceptAdviceResult(**counts)
 

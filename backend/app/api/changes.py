@@ -91,6 +91,12 @@ def list_changes(
     scope: str | None = Query(None, description="A place: changes on it and everything inside."),
     principal: str | None = Query(None, max_length=255),
     days: Annotated[int, Query(ge=1, le=400)] = 30,
+    after: Annotated[
+        datetime | None,
+        Query(
+            description="Only changes after this moment (since your last visit), within ``days``."
+        ),
+    ] = None,
     direction: str = Query("all", pattern="^(all|given|removed)$"),
     powerful_only: bool = False,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
@@ -101,6 +107,8 @@ def list_changes(
     filtered set; ``items`` is one page of it."""
     until = datetime.now(UTC)
     since = until - timedelta(days=days)
+    if after is not None and as_utc(after) > since:
+        since = as_utc(after)
     stmt = (
         select(AccessChange)
         .where(AccessChange.occurred_at >= since)

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { api, type ChangesResponse } from "@/api/client";
 import { CAPTION } from "@/components/classes";
+import { markChangesSeen } from "@/hooks/useWork";
 import { PageHeader, SectionCard, StatusTile, StatusTiles } from "@/components/PageTemplate";
 
 import ChangesFeed from "./ChangesFeed";
@@ -9,6 +10,9 @@ import ChangesFeed from "./ChangesFeed";
 /** Who got or lost access, when, and who did it — the whole tenant. Route: /changes. */
 export default function ChangesPage() {
   const [month, setMonth] = useState<ChangesResponse | null>(null);
+
+  // Opening the page counts as having seen what is new (the side menu and Home count from here).
+  useEffect(() => markChangesSeen(), []);
 
   useEffect(() => {
     api.changes

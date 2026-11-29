@@ -57,6 +57,17 @@ def test_accept_all_advice_confirms_only_undecided_items(app_with_sqlite: TestCl
     )  # nothing left
 
 
+def test_accepting_only_the_keeps_leaves_the_rest_to_decide(app_with_sqlite: TestClient):
+    _world(app_with_sqlite)
+    _open(NOV)
+    rid, _ = _admins_round(app_with_sqlite)  # one item, advised "change"
+    counts = app_with_sqlite.post(f"/api/reviews/{rid}/accept-advice?only=keep").json()
+    assert counts == {"keep": 0, "remove": 0, "change": 0, "ask": 0}
+    [item] = _detail(app_with_sqlite, rid)["items"]
+    assert item["decision"] is None
+    assert app_with_sqlite.post(f"/api/reviews/{rid}/accept-advice?only=nope").status_code == 422
+
+
 def test_accepted_change_keeps_the_advice_as_its_note(app_with_sqlite: TestClient):
     _world(app_with_sqlite)
     _open(NOV)

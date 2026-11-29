@@ -5,6 +5,7 @@ import { BADGE, cx, FILTER_BAR, SEV_DOT, SEV_DOT_TONE } from "@/components/class
 import DecisionButtons from "@/components/DecisionButtons";
 import { useMe } from "@/hooks/useMe";
 import { principalHref } from "@/pages/principals/principalUtils";
+import { periodLabel } from "@/pages/reviews/reviewUtils";
 import {
   CATEGORY_LABEL,
   formatDateTime,
@@ -27,6 +28,7 @@ import {
   SUGGEST_LABEL,
 } from "./FindingCard";
 import type { FindingGroup } from "./findingGroups";
+import { GrantLink } from "@/components/grant/GrantDrawer";
 
 /**
  * One grant with every reason the checks flagged it for: each reason with its detail, suggestion
@@ -58,6 +60,8 @@ export default function GrantFindingsCard<F extends CurrentFinding>({
   const source = (first as CurrentFinding & { source?: AssignmentSource }).source;
   const many = group.findings.length > 1;
   const open = group.open;
+  // In a review you decide: one place to decide, with everything about the grant.
+  const review = open.length > 0 ? group.findings.find((f) => f.review)?.review : undefined;
   return (
     <li>
       {onToggleSelected ? (
@@ -73,7 +77,7 @@ export default function GrantFindingsCard<F extends CurrentFinding>({
       )}
       <div className={FEED_MAIN}>
         <span className={FEED_TITLE}>
-          {first.title}
+          {first.grant_id ? <GrantLink grantId={first.grant_id}>{first.title}</GrantLink> : first.title}
           {source && <span className={cx(BADGE, SOURCE_BADGE[source])}> {SOURCE_LABEL[source]}</span>}
         </span>
         <ul className="mx-0 mt-1 mb-1.5 flex list-none flex-col gap-2 p-0">
@@ -120,7 +124,15 @@ export default function GrantFindingsCard<F extends CurrentFinding>({
           {many && ` · ${group.findings.length} reasons`}
         </span>
       </div>
-      {!readOnly && (
+      {review ? (
+        <Link
+          to={`/reviews/${review.round_id}?item=${review.item_id}`}
+          className="self-center text-sm font-semibold whitespace-nowrap"
+          title="This grant is in a review you decide: decide it there, with everything about it"
+        >
+          Decide in your {periodLabel(review.period).split(" ")[0]} review →
+        </Link>
+      ) : !readOnly && (
         <DecisionButtons
           open={open.length > 0}
           busy={busy}

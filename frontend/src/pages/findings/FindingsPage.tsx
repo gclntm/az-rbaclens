@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { pillClass } from "@/components/chips";
 import {
@@ -23,10 +23,11 @@ import {
 } from "@/api/client";
 import DecisionButtons from "@/components/DecisionButtons";
 import { STATUS_LABEL } from "@/components/FindingCard";
-import { groupByGrant } from "@/components/findingGroups";
+import { groupByIdentity } from "@/components/findingGroups";
 import GrantFindingsCard from "@/components/GrantFindingsCard";
 import { PageHeader, SectionCard, StatusTile, StatusTiles } from "@/components/PageTemplate";
 import { useToast } from "@/components/Toast";
+import { principalHref, typeLabel } from "@/pages/principals/principalUtils";
 import { CATEGORY_LABEL, reviewProgress } from "@/pages/scopes/scopeUtils";
 import { cx } from "@/components/classes";
 
@@ -90,7 +91,7 @@ export default function FindingsPage() {
       category: filters.category ?? undefined,
       q: filters.q || undefined,
       limit: PAGE,
-      per: "grant",
+      per: "identity",
     }),
     [filters.status, filters.severity, filters.category, filters.q],
   );
@@ -130,8 +131,9 @@ export default function FindingsPage() {
     if (next.toString() !== sp.toString()) setSp(next, { replace: true });
   }
 
-  const groups = useMemo(() => groupByGrant(rows), [rows]);
-  const loadedGrants = groups.length;
+  const identities = useMemo(() => groupByIdentity(rows), [rows]);
+  const groups = useMemo(() => identities.flatMap((i) => i.grants), [identities]);
+  const loadedIdentities = identities.length;
 
   function toggle(key: string) {
     setSelected((prev) => {
@@ -182,7 +184,8 @@ export default function FindingsPage() {
         title="Needs a look"
         sub={
           <>
-            Every grant with something to look at, most important first, one card per grant with all its reasons.
+            Everyone with something to look at, most important first: one block per person or app, with each of
+            its grants and all their reasons.
             &quot;No change in the window&quot; is evidence, not a problem: Azure never records reads.
           </>
         }
@@ -219,7 +222,7 @@ export default function FindingsPage() {
           <SectionCard
             icon="look"
             tone={openGrants > 0 ? "warn" : "ok"}
-            title="Grants to look at"
+            title="Who to look at"
             hint="Decide one card, or select several and decide them together."
           >
           <div className={FILTER_BAR}>
@@ -291,35 +294,51 @@ export default function FindingsPage() {
                     : "Nothing matches these filters."}
                 </p>
               )}
-              {groups.length > 0 && (
-                <ul className={FINDINGS_LIST}>
-                  {groups.map((g) => (
-                    <GrantFindingsCard
-                      key={g.key}
-                      group={g}
-                      busy={busy === g.key}
-                      showPrincipal
-                      selected={selected.has(g.key)}
-                      onToggleSelected={() => toggle(g.key)}
-                      onDecide={(fs, body, label) => decide(g.key, fs, body, label)}
-                      onReopen={(fs) => reopen(g.key, fs)}
-                    />
+              {identities.length > 0 && (
+                <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                  {identities.map((who) => (
+                    <li key={who.key} className="rounded-xl border border-secondary">
+                      <div className="flex flex-wrap items-center gap-2 border-b border-b-secondary px-6 py-3">
+                        <span className={cx(SEV_DOT, SEV_DOT_TONE[who.severity])} title={`${who.severity} severity`} />
+                        <Link to={principalHref(who.principalId)} className="font-semibold [overflow-wrap:anywhere]">
+                          {who.name ?? who.principalId}
+                        </Link>
+                        <span className="text-sm text-tertiary">{typeLabel(who.type)}</span>
+                        <span className="text-sm text-quaternary">
+                          · {who.grants.length} {who.grants.length === 1 ? "grant" : "grants"}, {who.reasons}{" "}
+                          {who.reasons === 1 ? "reason" : "reasons"}
+                        </span>
+                      </div>
+                      <ul className={FINDINGS_LIST}>
+                        {who.grants.map((g) => (
+                          <GrantFindingsCard
+                            key={g.key}
+                            group={g}
+                            busy={busy === g.key}
+                            selected={selected.has(g.key)}
+                            onToggleSelected={() => toggle(g.key)}
+                            onDecide={(fs, body, label) => decide(g.key, fs, body, label)}
+                            onReopen={(fs) => reopen(g.key, fs)}
+                          />
+                        ))}
+                      </ul>
+                    </li>
                   ))}
                 </ul>
               )}
               {data && (
                 <div className={TABLE_FOOT}>
                   <span>
-                    Showing {loadedGrants} of {data.total} {data.total === 1 ? "grant" : "grants"}
+                    Showing {loadedIdentities} of {data.total} {data.total === 1 ? "person or app" : "people and apps"}
                   </span>
-                  {loadedGrants < data.total && (
+                  {loadedIdentities < data.total && (
                     <Button
                       size="sm"
                       type="button"
                       disabled={loading}
-                      onClick={() => load(loadedGrants)}
+                      onClick={() => load(loadedIdentities)}
                     >
-                      {loading ? "Loading…" : `Load ${Math.min(PAGE, data.total - loadedGrants)} more`}
+                      {loading ? "Loading…" : `Load ${Math.min(PAGE, data.total - loadedIdentities)} more`}
                     </Button>
                   )}
                 </div>
