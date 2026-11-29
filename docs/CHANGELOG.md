@@ -6,7 +6,7 @@ carries a version). `make release V=X.Y.Z` turns that heading into
 `## [X.Y.Z] - YYYY-MM-DD`, bumps the version and tags `vX.Y.Z` — see
 [README-MAKE.md](README-MAKE.md) and `scripts/release.sh`.
 
-## 2026-11-29
+## [0.37.1] - 2026-11-29
 
 - **The frontend image carries nginx 1.30.8.** It now builds on the official
   nginx image, made to run as nginx's own user (uid 101, port 8080, as
